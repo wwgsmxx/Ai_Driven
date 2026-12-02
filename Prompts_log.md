@@ -24,6 +24,9 @@
 | 15 | 2026-11-26 | П2: `core/security.py` — JWKS арқылы RS256 JWT тексеру (10-сабақ) | Antigravity · Gemini | «@AGENTS.md бойынша core/security.py жаса: PyJWKClient(cache_keys=True), тек RS256, require exp/iat/iss/sub/aud, realm_access.roles» | `KeycloakVerifier`, `AuthUnavailableError`, `Identity` және `identity_from_claims` жасалды; токен еш жерде логқа жазылмайды | ✅ қабылданды | Алгоритм қатаң `["RS256"]`, рөл тек `realm_access.roles`-тан алынады (`APP_ROLES` иерархиясымен) |
 | 16 | 2026-11-26 | П3: `0003` миграциясы, `UserRepository.sync()`, `deps.py`, `auth/me` және пароль кодын өшіру (10-сабақ) | Antigravity · Gemini | «User моделіне keycloak_id қос, password_hash пен пароль эндпоинттерін өшір, 3 қадамды 0003 миграция және sync() жаса» | `0003_keycloak_users.py` (`legacy-\|\|id` толтырумен), `UserRepository.sync()`, `OAuth2AuthorizationCodeBearer`, `GET /api/auth/me` жасалды; `passwords.py`, `register`, `login`, `PATCH /api/users/{id}` өшірілді | ✅ қабылданды | Бос емес `users` кестесінде `NOT NULL` қатесі шықпас үшін 3 қадамды миграция және `legacy-*` байланыстыру қолданылды |
 | 17 | 2026-11-26 | П4: Keycloak-сыз RSA автотесттер (`test_auth.py`) және рөл матрицасы (10-сабақ) | Antigravity · Gemini | «tests/conftest.py ішінде RSA кілт жұбын генерациялап, 401/403/503 және алғашқы кіру sync() автотесттерін жаз» | `make_token`, `_TestVerifier` арқылы 401 (бос, қоқыс, мерзімі өткен, бөтен `iss`/`aud`/кілт), 403 (рөлсіз, бөтен рөл, бөтен объект), 503 және `sync()` тесттері жазылды | ✅ қабылданды | Тесттер сыртқы Keycloak контейнеріне тәуелді емес, барлық тексеруден өтті |
+| 18 | 2026-11-30 | П1: Жергілікті LLM клиентін қосу (`app/llm/client.py`, `/api/health`) (13-сабақ) | Antigravity · Gemini | «@AGENTS.md бойынша жергілікті LLM клиентін қос: config.py, .env.example, OllamaClient, FakeLLMClient, health.py» | `LLMError`, `LLMClient(Protocol)`, `OllamaClient` (`POST /api/chat`, `format: schema`, `temperature: 0.2`, `timeout=60`, `status()`), `FakeLLMClient` (`status() == "fake"`) және `/api/health` ішінде `"llm"` тексеруі жасалды | ✏️ өзгертілді | Алғашқы нұсқада `FakeLLMClient.status()` `"up"` қайтарды және `LLM_MODEL` `7b` болды; 13-сабақ эталонына сай `"fake"` және `qwen2.5:3b` (`timeout=60`), `httpx.post` қолданылатын етіп түзетілді |
+| 19 | 2026-11-30 | П2–П3: AI функциясын таңдау және `docs/ai-feature-spec.md` спецификациясын жазу (13-сабақ) | Antigravity · Gemini | «Жергілікті 3B модель орындай алатын 3 AI функциясын ұсын және docs/ai-feature-spec.md кестесін толтыр» | 3 нұсқа салыстырылды, негізгі функция ретінде сабақ мәтінінен тест сұрақтарын генерациялау (`US-4`) таңдалып, `docs/ai-feature-spec.md` (кіріс `text 50..6000`, `count 1..10`, `language`, шығыс, `<<< >>>` промпт, қателер, «бос орынды толтыр» fallback) толтырылды | ✅ қабылданды | Сұхбаттағы мұғалімнің уақыт тапшылығы мәселесін тікелей шешеді, шығысы Pydantic-пен тексеріледі, fallback жұмыс істейтін сұрақтар береді |
+| 20 | 2026-12-02 | Үй тапсырмасы: `test_llm_client.py` (Ollama-сыз) және `docs/stack.md` (13-сабақ) | Antigravity · Gemini | «13-сабақ презентациясындағы барлық модульдерді толық аяқта: test_llm_client.py (monkeypatch httpx.post) және docs/stack.md» | `tests/test_llm_client.py` (схема, timeout → `LLMError`, 500 → `LLMError`, `status()`, `FakeLLMClient`), `conftest.py` ішінде `LLM_PROVIDER="fake"` және `docs/stack.md` (Ollama, JSON Schema, httpx + timeout) жасалды | ✅ қабылданды | Тесттер Ollama-сыз өтеді, `requirements.txt` өзгермеген, `except Exception: pass` жоқ |
 
 ### 8-сабақ · Тексеру нәтижелері (psql шектеулері және миграция)
 - **Миграция тексеруінің 6 жауабы:** 1) 4 кесте (`users`, `quizzes`, `attempts`, `questions`); 2) `password` жоқ; 3) 4 FK (`ON DELETE CASCADE`); 4) UNIQUE (`ix_users_email`) және CHECK (`ck_users_role`, `ck_questions_source`, `ck_questions_correct_index`, `ck_attempts_score`, `ck_attempts_total`); 5) `downgrade()` кері ретпен жояды; 6) `alembic upgrade head --sql` валидацияланды.
@@ -83,5 +86,16 @@
 | 8 | `admin@demo.kz` | `GET /api/users` | `200`, кемінде 3 пайдаланушы | **200** |
 | 9 | `admin@demo.kz` | `DELETE /api/users/{өз_id}` | `400` — өзін өшіре алмайды | **400** |
 | 10 | Жаңа тіркелген (`Register`) | `GET /api/auth/me` | `200`, `"role": "student"` (әдепкі рөл) | **200** |
+
+---
+
+### 13-сабақ · LLM-ді өнімге қосу (Тексеру және шешімдер)
+- **Таңдалған модель:** `qwen2.5:3b` (`1.9 ГБ`, контекст терезесі `32K`; әлсіз ПК немесе тесттерде `LLM_PROVIDER=fake`).
+- **Неге бұл AI функциясы таңдалды (`US-4`):** Мұғалімнің сабақ мәтінінен тест сұрақтарын қолмен құрастыруға кететін уақытын қысқартады (`docs/problem.md`), шығысы қатаң JSON Schema + Pydantic арқылы тексеріледі, ал соңғы шешімді мұғалім қабылдайды («AI ұсынады — адам шешеді»).
+- **Тексеру нәтижелері:**
+  - `requirements.txt` өзгермеген (жаңа кітапхана қосылған жоқ, бар `httpx` қолданылды).
+  - `app/llm/client.py` ішінде `except Exception: pass` жоқ; барлық HTTP/timeout қателері `LLMError`-ға айналады.
+  - `GET /api/health` → `"llm": "up" | "model-missing" | "down" | "fake"` (Ollama өшік болса да API құламайды).
+  - `pytest -q` Ollama-сыз толық өтеді (`test_llm_client.py` ішінде `monkeypatch` арқылы `httpx.post` / `httpx.get` ауыстырылған).
 
 <!-- Шешім белгілері: ✅ қабылданды · ✏️ өзгертілді · ❌ қабылданбады -->

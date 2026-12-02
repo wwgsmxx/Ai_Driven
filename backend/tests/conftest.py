@@ -15,6 +15,9 @@ from app.core.config import settings
 if not settings.database_url.endswith("_test"):
     settings.database_url += "_test"
 
+# Тесттер ешқашан нақты Ollama-ны шақырмайды
+settings.LLM_PROVIDER = "fake"
+
 import app.models  # noqa: E402,F401
 from app.core.database import Base, SessionLocal, engine  # noqa: E402
 from app.core.deps import get_current_user, get_token_verifier  # noqa: E402

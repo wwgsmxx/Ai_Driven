@@ -4,6 +4,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.core.config import settings
 from app.core.database import engine
+from app.llm.client import get_llm_client
 from app.schemas.health import HealthRead
 
 router = APIRouter(prefix="/api", tags=["health"])
@@ -18,8 +19,10 @@ def get_health() -> HealthRead:
     except SQLAlchemyError:
         db = "down"
 
+    llm = get_llm_client().status()
+
     return HealthRead(
         status="ok" if db == "up" else "degraded",
         environment=settings.ENVIRONMENT,
-        services={"database": db},
+        services={"database": db, "llm": llm},
     )

@@ -1,4 +1,4 @@
-from typing import Any, Optional
+from typing import Any, Literal, Optional
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -30,9 +30,11 @@ class Settings(BaseSettings):
     KEYCLOAK_AUDIENCE: str = "quizai-api"
     KEYCLOAK_CLIENT_ID: str = "quizai-web"
 
-    # LLM (Ollama)
-    OLLAMA_BASE_URL: str = "http://localhost:11434"
-    OLLAMA_MODEL: str = "llama3"
+    # LLM (Ollama / Fake)
+    LLM_PROVIDER: Literal["ollama", "fake"] = "ollama"
+    LLM_BASE_URL: str = "http://127.0.0.1:11434"
+    LLM_MODEL: str = "qwen2.5:3b"
+    LLM_TIMEOUT_SECONDS: float = 60.0
 
     def model_post_init(self, __context: Any) -> None:
         if not self.database_url:
@@ -71,6 +73,22 @@ class Settings(BaseSettings):
             self.KEYCLOAK_JWKS_URL
             or f"{self.KEYCLOAK_ISSUER}/protocol/openid-connect/certs"
         )
+
+    @property
+    def llm_provider(self) -> Literal["ollama", "fake"]:
+        return self.LLM_PROVIDER
+
+    @property
+    def llm_base_url(self) -> str:
+        return self.LLM_BASE_URL
+
+    @property
+    def llm_model(self) -> str:
+        return self.LLM_MODEL
+
+    @property
+    def llm_timeout_seconds(self) -> float:
+        return self.LLM_TIMEOUT_SECONDS
 
 
 settings = Settings()
