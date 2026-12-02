@@ -9,3 +9,4 @@ def test_health_returns_ok():
     body = response.json()
     assert body["status"] == "ok"
     assert body["services"]["database"] == "up"
+    assert body["services"]["llm"] == "fake"
