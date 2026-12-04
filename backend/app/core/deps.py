@@ -4,21 +4,23 @@ from typing import Annotated, Optional
 
 import jwt
 from fastapi import Depends, HTTPException, status
-from fastapi.security import OAuth2AuthorizationCodeBearer
+from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 
-from app.core.config import settings
 from app.core.database import get_db
 from app.core.security import (
     AuthUnavailableError,
+    KeycloakAuthClient,
     KeycloakVerifier,
     identity_from_claims,
 )
+from app.llm.client import LLMClient, get_llm_client
 from app.models.user import User
 from app.repositories.attempt_repository import AttemptRepository
 from app.repositories.question_repository import QuestionRepository
 from app.repositories.quiz_repository import QuizRepository
 from app.repositories.user_repository import UserRepository
+from app.services.ai_service import AIService
 from app.services.attempt_service import AttemptService
 from app.services.errors import AuthError, ForbiddenError
 from app.services.question_service import QuestionService
@@ -27,18 +29,23 @@ from app.services.user_service import UserService
 
 log = logging.getLogger(__name__)
 
-# Swagger UI "Authorize" батырмасына Keycloak кіру бетінің мекенжайын береді
-oauth2_scheme = OAuth2AuthorizationCodeBearer(
-    authorizationUrl=f"{settings.keycloak_issuer}/protocol/openid-connect/auth",
-    tokenUrl=f"{settings.keycloak_issuer}/protocol/openid-connect/token",
+# Swagger UI "Authorize" батырмасы логин мен құпиясөзді /api/auth/login арқылы
+# Keycloak-қа жіберіп, RS256 JWT токенін алады
+oauth2_scheme = OAuth2PasswordBearer(
+    tokenUrl="/api/auth/login",
     auto_error=False,
 )
 
 _verifier = KeycloakVerifier()
+_kc_auth = KeycloakAuthClient()
 
 
 def get_token_verifier() -> KeycloakVerifier:
     return _verifier
+
+
+def get_keycloak_auth_client() -> KeycloakAuthClient:
+    return _kc_auth
 
 
 def get_current_user(
@@ -97,3 +104,9 @@ def get_attempt_service(db: Annotated[Session, Depends(get_db)]) -> AttemptServi
         QuizRepository(db),
         QuestionRepository(db),
     )
+
+
+def get_ai_service(
+    llm: Annotated[LLMClient, Depends(get_llm_client)],
+) -> AIService:
+    return AIService(llm)

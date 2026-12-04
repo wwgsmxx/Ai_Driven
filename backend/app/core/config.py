@@ -29,6 +29,8 @@ class Settings(BaseSettings):
     KEYCLOAK_JWKS_URL: Optional[str] = None
     KEYCLOAK_AUDIENCE: str = "quizai-api"
     KEYCLOAK_CLIENT_ID: str = "quizai-web"
+    KC_BOOTSTRAP_ADMIN_USERNAME: str = "admin"
+    KC_BOOTSTRAP_ADMIN_PASSWORD: str = ""
 
     # LLM (Ollama / Fake)
     LLM_PROVIDER: Literal["ollama", "fake"] = "ollama"
@@ -73,6 +75,15 @@ class Settings(BaseSettings):
             self.KEYCLOAK_JWKS_URL
             or f"{self.KEYCLOAK_ISSUER}/protocol/openid-connect/certs"
         )
+
+    @property
+    def keycloak_base_url(self) -> str:
+        return self.KEYCLOAK_ISSUER.split("/realms/", 1)[0].rstrip("/")
+
+    @property
+    def keycloak_realm(self) -> str:
+        parts = self.KEYCLOAK_ISSUER.split("/realms/", 1)
+        return parts[1].strip("/") if len(parts) == 2 else "quizai"
 
     @property
     def llm_provider(self) -> Literal["ollama", "fake"]:

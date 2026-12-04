@@ -12,7 +12,7 @@
 | **Функция (`US-4`)** | `POST /api/ai/generate-questions` — мұғалім берген сабақ мәтіні бойынша жауап нұсқалары мен дұрыс жауап индексі бар тест сұрақтарының жобасын генерациялау. AI сұрақтарды дерекқорға тікелей жарияламайды; мұғалім тексеріп барып сақтайды. |
 | **Кім (рөлдер, 403)** | `teacher`, `admin` (`Depends(require_role("teacher", "admin"))`). Токенсіз сұраныс → `401 Unauthorized`; `student` рөлімен сұраныс → `403 Forbidden`. |
 | **Кіріс шектеулері** | `text: str` (`min_length=50, max_length=6000`, бос орындар тазартылады); `count: int = 3` (`ge=1, le=10`); `language: Literal["kk", "ru", "en"] = "kk"`; `extra="forbid"` (жарамсыз дерек → `422 Unprocessable Entity`). |
-| **Шығыс JSON схемасы** | `GenerateResponse`: `source: Literal["ai", "fallback"]`, `warning: str \| None`, `prompt_version: str`, `questions: list[GeneratedQuestion]` (`text: str` 3..500 таңба, `options: list[str]` 2..6 нұсқа, `correct_index: int`, `0 <= correct_index < len(options)`). |
+| **Шығыс JSON схемасы** | `GenerateResponse`: `source: Literal["ai", "fallback"]`, `model: str \| None`, `warning: str \| None`, `prompt_version: str`, `questions: list[GeneratedQuestion]` (`text: str` 3..500 таңба, `options: list[str]` 2..6 нұсқа, `correct_index: int`, `0 <= correct_index < len(options)`). |
 | **Модель және параметрлер** | Жергілікті Ollama: `qwen2.5:3b` (әлсіз ПК-де `qwen2.5:1.5b` немесе `LLM_PROVIDER=fake`), `POST /api/chat`, `"format": schema`, `"stream": false`, `temperature: 0.2`, `timeout: 60` секунд (`LLM_TIMEOUT_SECONDS`). |
 | **Құн және жылдамдық** | Жергілікті модель, ақысыз (`0 ₸`), API кілті жоқ. CPU-да бір сұраныс ондаған секунд алады. |
 | **Жеке деректер (PII)** | Мәтін компьютерден шықпайды (жергілікті Ollama). Дегенмен промптқа тек оқу мәтіні жіберіледі; мұғалім мен оқушының аты-жөні, email, `keycloak_id` немесе бағалары жіберілмейді; пайдаланушы мәтіні логқа жазылмайды (тек ұзындығы мен қате себебі). |
@@ -34,6 +34,7 @@
 ```json
 {
   "source": "ai",
+  "model": "qwen2.5:3b",
   "warning": null,
   "prompt_version": "v1",
   "questions": [

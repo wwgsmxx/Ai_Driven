@@ -1,8 +1,9 @@
 import time
 
-from app.core.deps import get_token_verifier
+from app.core.deps import get_keycloak_auth_client, get_token_verifier
 from app.core.security import AuthUnavailableError
 from app.models.user import User
+from app.services.errors import AuthError, ConflictError
 
 
 def test_missing_token_returns_401(client):
@@ -122,3 +123,83 @@ def test_keycloak_unavailable_returns_503(client, make_token, bearer):
     client.app.dependency_overrides[get_token_verifier] = _UnavailableVerifier
     r = client.get("/api/auth/me", headers=bearer(make_token()))
     assert r.status_code == 503
+
+
+def test_swagger_login_via_keycloak(client, make_token):
+    token = make_token(sub="kc-t1", email="teacher@demo.kz", roles=("teacher",))
+
+    class _FakeKCAuth:
+        def login(self, username: str, password: str):
+            if username == "teacher@demo.kz" and password == "demo-pass-123":
+                return {
+                    "access_token": token,
+                    "token_type": "bearer",
+                    "expires_in": 300,
+                }
+            raise AuthError("Email немесе құпиясөз қате")
+
+    client.app.dependency_overrides[get_keycloak_auth_client] = _FakeKCAuth
+
+    ok = client.post(
+        "/api/auth/login",
+        data={"username": "teacher@demo.kz", "password": "demo-pass-123"},
+    )
+    assert ok.status_code == 200
+    assert ok.json()["access_token"] == token
+
+    bad = client.post(
+        "/api/auth/login",
+        data={"username": "teacher@demo.kz", "password": "wrong"},
+    )
+    assert bad.status_code == 401
+
+
+def test_swagger_register_via_keycloak_blocks_mass_assignment(client):
+    created_emails: set[str] = set()
+
+    class _FakeKCAuth:
+        def register(self, *, email: str, full_name: str, password: str) -> str:
+            if email in created_emails:
+                raise ConflictError("Бұл email бұрын тіркелген")
+            created_emails.add(email)
+            return f"kc-{email}"
+
+    client.app.dependency_overrides[get_keycloak_auth_client] = _FakeKCAuth
+
+    # Сәтті тіркелу -> 201, әдепкі рөл student, пароль жауапта жоқ
+    res = client.post(
+        "/api/auth/register",
+        json={
+            "email": "new@demo.kz",
+            "full_name": "Жаңа Студент",
+            "password": "secure-pass-123",
+        },
+    )
+    assert res.status_code == 201
+    body = res.json()
+    assert body["email"] == "new@demo.kz"
+    assert body["role"] == "student"
+    assert "password" not in res.text
+
+    # Қайталанатын email -> 409
+    dup = client.post(
+        "/api/auth/register",
+        json={
+            "email": "new@demo.kz",
+            "full_name": "Жаңа Студент",
+            "password": "secure-pass-123",
+        },
+    )
+    assert dup.status_code == 409
+
+    # Клиенттен рөл жіберу (mass assignment) -> 422
+    mass_assign = client.post(
+        "/api/auth/register",
+        json={
+            "email": "hack@demo.kz",
+            "full_name": "Хакер",
+            "password": "secure-pass-123",
+            "role": "admin",
+        },
+    )
+    assert mass_assign.status_code == 422
