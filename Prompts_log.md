@@ -27,6 +27,10 @@
 | 18 | 2026-11-30 | П1: Жергілікті LLM клиентін қосу (`app/llm/client.py`, `/api/health`) (13-сабақ) | Antigravity · Gemini | «@AGENTS.md бойынша жергілікті LLM клиентін қос: config.py, .env.example, OllamaClient, FakeLLMClient, health.py» | `LLMError`, `LLMClient(Protocol)`, `OllamaClient` (`POST /api/chat`, `format: schema`, `temperature: 0.2`, `timeout=60`, `status()`), `FakeLLMClient` (`status() == "fake"`) және `/api/health` ішінде `"llm"` тексеруі жасалды | ✏️ өзгертілді | Алғашқы нұсқада `FakeLLMClient.status()` `"up"` қайтарды және `LLM_MODEL` `7b` болды; 13-сабақ эталонына сай `"fake"` және `qwen2.5:3b` (`timeout=60`), `httpx.post` қолданылатын етіп түзетілді |
 | 19 | 2026-11-30 | П2–П3: AI функциясын таңдау және `docs/ai-feature-spec.md` спецификациясын жазу (13-сабақ) | Antigravity · Gemini | «Жергілікті 3B модель орындай алатын 3 AI функциясын ұсын және docs/ai-feature-spec.md кестесін толтыр» | 3 нұсқа салыстырылды, негізгі функция ретінде сабақ мәтінінен тест сұрақтарын генерациялау (`US-4`) таңдалып, `docs/ai-feature-spec.md` (кіріс `text 50..6000`, `count 1..10`, `language`, шығыс, `<<< >>>` промпт, қателер, «бос орынды толтыр» fallback) толтырылды | ✅ қабылданды | Сұхбаттағы мұғалімнің уақыт тапшылығы мәселесін тікелей шешеді, шығысы Pydantic-пен тексеріледі, fallback жұмыс істейтін сұрақтар береді |
 | 20 | 2026-12-02 | Үй тапсырмасы: `test_llm_client.py` (Ollama-сыз) және `docs/stack.md` (13-сабақ) | Antigravity · Gemini | «13-сабақ презентациясындағы барлық модульдерді толық аяқта: test_llm_client.py (monkeypatch httpx.post) және docs/stack.md» | `tests/test_llm_client.py` (схема, timeout → `LLMError`, 500 → `LLMError`, `status()`, `FakeLLMClient`), `conftest.py` ішінде `LLM_PROVIDER="fake"` және `docs/stack.md` (Ollama, JSON Schema, httpx + timeout) жасалды | ✅ қабылданды | Тесттер Ollama-сыз өтеді, `requirements.txt` өзгермеген, `except Exception: pass` жоқ |
+| 21 | 2026-12-02 | П1: AI схемасы мен сервисі (`schemas/ai.py`, `services/ai_service.py`) (14-сабақ) | Antigravity · Gemini | «Спецификация бойынша AI сервисін жаз: schemas/ai.py, services/ai_service.py (SYSTEM_PROMPT, build_prompt, PROMPT_VERSION, <<< >>>, fallback, except Exception жоқ)» | `GenerateRequest`/`GeneratedQuestion`/`LLMQuestionList`/`GenerateResponse` және `AIService` («бос орынды толтыр» ережелі fallback-пен, `LLMError`/`ValidationError` өңдеуімен) жасалды | ✅ қабылданды | Барлық шектеулер спецификациямен бірдей, `except Exception` жоқ, логқа пайдаланушы мәтіні жазылмайды |
+| 22 | 2026-12-02 | П2: AI эндпоинті (`routers/ai.py`), `docs/api.md` және автотесттер (14-сабақ) | Antigravity · Gemini | «AI функциясының endpoint-ін қос: core/deps.py get_ai_service, routers/ai.py POST /api/ai/generate-questions, main.py, docs/api.md» | Жұқа `routers/ai.py` (`require_role("teacher", "admin")`, ДҚ-ға сақтамайды), `get_ai_service`, `docs/api.md` рөл матрицасы қосылды | ✅ қабылданды | Студент LLM-ге жетпейді (`403`), қысқа мәтін → `422`, ДҚ-да жаңа жол құрылмайды |
+| 23 | 2026-12-02 | П3: Сәтсіздік сценарийлерінің тесттері (`tests/test_ai.py`) (14-сабақ) | Antigravity · Gemini | «tests/test_ai.py жаз: app.dependency_overrides[get_ai_service] — FakeLLMClient, LLMError, жарамсыз JSON/correct_index, 403/422, fallback функциясының өзі» | `test_ai.py` 6 жеке тестпен толықтырылды (`test_generate_with_fake_llm`, `test_llm_down_uses_fallback`, `test_invalid_llm_json_is_rejected`, `test_students_cannot_use_ai`, `test_too_short_text_returns_422`, `test_fallback_answer_is_in_options`) | ✏️ өзгертілді | Бастапқы нұсқада 403 пен 422 бір тестке біріктіріліп, `GenerateResponse`-та `model` өрісі ұмытылған еді — 14-сабақ эталонына сай бөлек 6 тест және `model` өрісі қосылды |
+| 24 | 2026-12-04 | Үй тапсырмасы: `README.md`, `docs/stack.md` (+4 технология) және 14-сабақ қорытындысы | Antigravity · Gemini | «14-сабақты толық аяқта: GenerateResponse.model, 6 тест, README AI бөлімі, docs/stack.md +4 жол, Prompt log қорытындысы» | `README.md` (іске қосу + AI функциясы), `docs/stack.md` (Промпт кодта, Pydantic `model_validate_json`, Fallback, `Depends` + `dependency_overrides`), `Prompts_log.md` жаңартылды | ✅ қабылданды | Барлық 14-сабақ талаптары (10/10 балл критерийі) толық орындалып, `ruff` және `pytest -q` (30 тест) Ollama-сыз сәтті өтті |
 
 ### 8-сабақ · Тексеру нәтижелері (psql шектеулері және миграция)
 - **Миграция тексеруінің 6 жауабы:** 1) 4 кесте (`users`, `quizzes`, `attempts`, `questions`); 2) `password` жоқ; 3) 4 FK (`ON DELETE CASCADE`); 4) UNIQUE (`ix_users_email`) және CHECK (`ck_users_role`, `ck_questions_source`, `ck_questions_correct_index`, `ck_attempts_score`, `ck_attempts_total`); 5) `downgrade()` кері ретпен жояды; 6) `alembic upgrade head --sql` валидацияланды.
@@ -97,5 +101,24 @@
   - `app/llm/client.py` ішінде `except Exception: pass` жоқ; барлық HTTP/timeout қателері `LLMError`-ға айналады.
   - `GET /api/health` → `"llm": "up" | "model-missing" | "down" | "fake"` (Ollama өшік болса да API құламайды).
   - `pytest -q` Ollama-сыз толық өтеді (`test_llm_client.py` ішінде `monkeypatch` арқылы `httpx.post` / `httpx.get` ауыстырылған).
+
+---
+
+### 14-сабақ · AI функциясын іске асыру (Swagger тексеруі және қорытынды)
+
+#### 4 сценарий кестесі (`POST /api/ai/generate-questions`)
+| № | Сценарий | Кіріс / рөл / LLM күйі | Күтетін мәртебе | `source` / `model` / ДҚ |
+|---|---|---|---|---|
+| 1 | Сәтті генерация | `teacher` + жарамды мәтін (≥ 50 таңба) + Ollama / `FakeLLMClient` қосулы | **200 OK** | `"source": "ai"`, `"model": "qwen2.5:3b"` (немесе `"fake"`), `"warning": null`, ДҚ-да жаңа жол **жоқ** |
+| 2 | Рұқсаты жоқ рөл | `student` токені (токенсіз болса → **401**) | **403 Forbidden** | LLM-ге жетпейді |
+| 3 | Шектеуден тыс кіріс | `teacher` + қысқа мәтін (`< 50` таңба), `count > 10` немесе артық өріс | **422 Unprocessable Entity** | Pydantic `GenerateRequest` кеседі |
+| 4 | Ollama тоқтаған / жарамсыз JSON | `teacher` + `LLMError` немесе `correct_index` ауқымнан тыс | **200 OK** | `"source": "fallback"`, `"model": null`, `"warning"` бар, жұмыс істейтін сұрақтар |
+
+- **Ұсталып, түзетілген AI қатесі (14-сабақ):**
+  Алғашқы генерацияда агент `GenerateResponse` схемасына `model: Optional[str] = None` өрісін қоспай, ал `tests/test_ai.py` ішінде `403` пен `422` тексерулерін бір тестке біріктіріп жіберді. Ревью барысында 14-сабақ эталонымен салыстырып, `FakeLLMClient.model = "fake"`, `GenerateResponse.model` өрісі және 6 жеке тест атауы (`test_generate_with_fake_llm`, `test_llm_down_uses_fallback`, `test_invalid_llm_json_is_rejected`, `test_students_cannot_use_ai`, `test_too_short_text_returns_422`, `test_fallback_answer_is_in_options`) қосылды.
+- **Тексеру нәтижелері:**
+  - `app/services/ai_service.py` ішінде `except Exception` жоқ, пайдаланушы мәтіні логқа жазылмайды.
+  - `tests/test_ai.py` ішінде `httpx` және `11434` жоқ; `dependency_overrides` әр тесттен кейін `conftest.py` арқылы тазаланады.
+  - `requirements.txt` өзгермеген; `ruff check .` және `pytest -q` (30 тест) Ollama тоқтап тұрса да өтеді.
 
 <!-- Шешім белгілері: ✅ қабылданды · ✏️ өзгертілді · ❌ қабылданбады -->

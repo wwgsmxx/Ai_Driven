@@ -13,6 +13,8 @@ class LLMError(Exception):
 
 
 class LLMClient(Protocol):
+    model: str
+
     def generate_json(
         self,
         system: str,
@@ -92,7 +94,12 @@ class OllamaClient:
 class FakeLLMClient:
     """Тесттер мен әлсіз ПК үшін бір дайын JSON қайтаратын фейк клиент."""
 
-    def __init__(self, response_json: str | None = None) -> None:
+    def __init__(
+        self,
+        response_json: str | None = None,
+        model: str = "fake",
+    ) -> None:
+        self.model = model
         self._response_json = response_json or json.dumps(
             {
                 "questions": [

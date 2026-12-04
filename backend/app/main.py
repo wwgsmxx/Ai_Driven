@@ -2,6 +2,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from app.core.config import settings
+from app.routers.ai import router as ai_router
 from app.routers.attempts import router as attempts_router
 from app.routers.auth import router as auth_router
 from app.routers.health import router as health_router
@@ -14,11 +15,6 @@ app = FastAPI(
     title=getattr(settings, "app_name", settings.PROJECT_NAME),
     docs_url="/api/docs",
     openapi_url="/api/openapi.json",
-    swagger_ui_init_oauth={
-        "clientId": settings.keycloak_client_id,
-        "usePkceWithAuthorizationCodeGrant": True,
-        "scopes": "openid",
-    },
 )
 
 _ERROR_CODES: dict[type[Exception], int] = {
@@ -46,3 +42,4 @@ app.include_router(users_router)
 app.include_router(quizzes_router)
 app.include_router(questions_router)
 app.include_router(attempts_router)
+app.include_router(ai_router)
