@@ -26,6 +26,7 @@ class Settings(BaseSettings):
 
     # Keycloak
     KEYCLOAK_ISSUER: str = "http://localhost:8080/realms/quizai"
+    KEYCLOAK_INTERNAL_URL: Optional[str] = None
     KEYCLOAK_JWKS_URL: Optional[str] = None
     KEYCLOAK_AUDIENCE: str = "quizai-api"
     KEYCLOAK_CLIENT_ID: str = "quizai-web"
@@ -70,20 +71,31 @@ class Settings(BaseSettings):
         return self.KEYCLOAK_CLIENT_ID
 
     @property
-    def jwks_url(self) -> str:
-        return (
-            self.KEYCLOAK_JWKS_URL
-            or f"{self.KEYCLOAK_ISSUER}/protocol/openid-connect/certs"
-        )
-
-    @property
     def keycloak_base_url(self) -> str:
         return self.KEYCLOAK_ISSUER.split("/realms/", 1)[0].rstrip("/")
+
+    @property
+    def keycloak_url(self) -> str:
+        return self.keycloak_base_url
+
+    @property
+    def keycloak_internal_url(self) -> str:
+        raw = (self.KEYCLOAK_INTERNAL_URL or "").strip()
+        return (raw or self.keycloak_url).rstrip("/")
 
     @property
     def keycloak_realm(self) -> str:
         parts = self.KEYCLOAK_ISSUER.split("/realms/", 1)
         return parts[1].strip("/") if len(parts) == 2 else "quizai"
+
+    @property
+    def jwks_url(self) -> str:
+        if self.KEYCLOAK_JWKS_URL:
+            return self.KEYCLOAK_JWKS_URL
+        return (
+            f"{self.keycloak_internal_url}"
+            f"/realms/{self.keycloak_realm}/protocol/openid-connect/certs"
+        )
 
     @property
     def llm_provider(self) -> Literal["ollama", "fake"]:

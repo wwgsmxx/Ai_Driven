@@ -131,6 +131,11 @@ def make_wrong_key_token():
 
 
 @pytest.fixture
+def public_key():
+    return _PUBLIC_KEY
+
+
+@pytest.fixture
 def auth_as():
     def _auth_as(user: User) -> None:
         app.dependency_overrides[get_current_user] = lambda: user

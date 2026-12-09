@@ -15,3 +15,9 @@ class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
     expires_in: Optional[int] = None
+
+
+class AuthConfigResponse(BaseModel):
+    url: str
+    realm: str
+    clientId: str

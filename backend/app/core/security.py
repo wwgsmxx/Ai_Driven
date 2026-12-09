@@ -27,8 +27,16 @@ class Identity:
 
 
 class KeycloakVerifier:
-    def __init__(self) -> None:
-        self._jwks = PyJWKClient(settings.jwks_url, cache_keys=True)
+    def __init__(
+        self,
+        jwks_url: str | None = None,
+        issuer: str | None = None,
+        audience: str | None = None,
+    ) -> None:
+        self._jwks_url = jwks_url or settings.jwks_url
+        self._issuer = issuer or settings.keycloak_issuer
+        self._audience = audience or settings.keycloak_audience
+        self._jwks = PyJWKClient(self._jwks_url, cache_keys=True)
 
     def verify(self, token: str) -> dict[str, Any]:
         try:
@@ -39,8 +47,8 @@ class KeycloakVerifier:
             token,
             key=key,
             algorithms=["RS256"],
-            issuer=settings.keycloak_issuer,
-            audience=settings.keycloak_audience,
+            issuer=self._issuer,
+            audience=self._audience,
             options={"require": ["exp", "iat", "iss", "sub", "aud"]},
         )
 
@@ -67,7 +75,10 @@ class KeycloakAuthClient:
     """Swagger-дегі кіру/тіркелу сұраныстарын Keycloak-қа бағыттайды."""
 
     def login(self, username: str, password: str) -> dict[str, Any]:
-        token_url = f"{settings.keycloak_issuer}/protocol/openid-connect/token"
+        token_url = (
+            f"{settings.keycloak_internal_url}"
+            f"/realms/{settings.keycloak_realm}/protocol/openid-connect/token"
+        )
         try:
             response = httpx.post(
                 token_url,
@@ -83,6 +94,16 @@ class KeycloakAuthClient:
             raise AuthUnavailableError("Keycloak қолжетімсіз") from exc
 
         if response.status_code in (400, 401):
+            err_code = ""
+            try:
+                err_code = str(response.json().get("error", ""))
+            except ValueError:
+                pass
+            if err_code in ("invalid_client", "unauthorized_client"):
+                raise AuthUnavailableError(
+                    "Keycloak client_id қате бапталған "
+                    "(KEYCLOAK_CLIENT_ID=quizai-web болуы керек)"
+                )
             raise AuthError("Email немесе құпиясөз қате")
         if response.status_code >= 500:
             raise AuthUnavailableError("Keycloak сервер қатесі")
@@ -104,7 +125,7 @@ class KeycloakAuthClient:
                 "Тіркелу үшін .env файлында KC_BOOTSTRAP_ADMIN_PASSWORD көрсетіңіз"
             )
         url = (
-            f"{settings.keycloak_base_url}"
+            f"{settings.keycloak_internal_url}"
             "/realms/master/protocol/openid-connect/token"
         )
         try:
@@ -129,7 +150,7 @@ class KeycloakAuthClient:
         admin_token = self._admin_token()
         first_name, _, last_name = full_name.strip().partition(" ")
         url = (
-            f"{settings.keycloak_base_url}"
+            f"{settings.keycloak_internal_url}"
             f"/admin/realms/{settings.keycloak_realm}/users"
         )
         try:

@@ -2,6 +2,8 @@
 
 | Әдіс | Жол | Кім | Не істейді | Story | Кесте |
 |---|---|---|---|---|---|
+| `GET` | `/api/health` | ашық | ДҚ және LLM күйі | — | — |
+| `GET` | `/api/auth/config` | ашық | Фронтендке арналған Keycloak OIDC баптауы (`url`, `realm`, `clientId`) | — | — |
 | `GET` | `/api/auth/me` | `student, teacher, admin` | Кіріп тұрған пайдаланушының профилі мен рөлі | — | `users` |
 | `POST` | `/api/quizzes` | `teacher, admin` | Жаңа тест құру | US-1 | `quizzes` |
 | `POST` | `/api/quizzes/{id}/questions` | `teacher, admin` | Тестке сұрақ қосу | US-1 | `questions` |

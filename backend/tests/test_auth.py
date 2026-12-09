@@ -203,3 +203,83 @@ def test_swagger_register_via_keycloak_blocks_mass_assignment(client):
         },
     )
     assert mass_assign.status_code == 422
+
+
+def test_auth_config_returns_public_keycloak_settings(client):
+    res = client.get("/api/auth/config")
+    assert res.status_code == 200
+    body = res.json()
+    assert set(body.keys()) == {"url", "realm", "clientId"}
+    assert body["realm"] == "quizai"
+    assert body["clientId"]
+    assert "password" not in res.text.lower()
+    assert "secret" not in res.text.lower()
+
+
+def test_internal_url_used_for_jwks_and_external_url_for_issuer(
+    monkeypatch,
+    make_token,
+    public_key,
+):
+    from types import SimpleNamespace
+
+    import jwt
+    import pytest
+
+    from app.core import security
+    from app.core.config import Settings
+
+    # 1) KEYCLOAK_INTERNAL_URL бос болса -> сыртқы keycloak_url қолданылады
+    local_cfg = Settings(
+        _env_file=None,
+        KEYCLOAK_ISSUER="http://localhost:8080/auth/realms/quizai",
+        KEYCLOAK_INTERNAL_URL=None,
+        KEYCLOAK_JWKS_URL=None,
+    )
+    assert local_cfg.keycloak_url == "http://localhost:8080/auth"
+    assert local_cfg.keycloak_internal_url == "http://localhost:8080/auth"
+    assert local_cfg.jwks_url == (
+        "http://localhost:8080/auth/realms/quizai/protocol/openid-connect/certs"
+    )
+
+    # 2) KEYCLOAK_INTERNAL_URL берілсе -> JWKS ішкі адрестен, iss сыртқы адрестен
+    compose_cfg = Settings(
+        _env_file=None,
+        KEYCLOAK_ISSUER="http://localhost:8080/auth/realms/quizai",
+        KEYCLOAK_INTERNAL_URL="http://keycloak:8080/auth",
+        KEYCLOAK_JWKS_URL=None,
+    )
+    assert compose_cfg.keycloak_internal_url == "http://keycloak:8080/auth"
+    assert compose_cfg.jwks_url == (
+        "http://keycloak:8080/auth/realms/quizai/protocol/openid-connect/certs"
+    )
+
+    captured_urls: list[str] = []
+
+    class _FakeJWKClient:
+        def __init__(self, uri: str, cache_keys: bool = True) -> None:
+            captured_urls.append(uri)
+
+        def get_signing_key_from_jwt(self, token: str):
+            return SimpleNamespace(key=public_key)
+
+    monkeypatch.setattr(security, "PyJWKClient", _FakeJWKClient)
+
+    verifier = security.KeycloakVerifier(
+        jwks_url=compose_cfg.jwks_url,
+        issuer=compose_cfg.keycloak_issuer,
+        audience=compose_cfg.keycloak_audience,
+    )
+    assert captured_urls == [
+        "http://keycloak:8080/auth/realms/quizai/protocol/openid-connect/certs"
+    ]
+
+    # Сыртқы iss бар токен өтеді
+    valid_token = make_token(iss="http://localhost:8080/auth/realms/quizai")
+    claims = verifier.verify(valid_token)
+    assert claims["iss"] == "http://localhost:8080/auth/realms/quizai"
+
+    # Ішкі iss бар токен қабылданбайды
+    internal_iss_token = make_token(iss="http://keycloak:8080/auth/realms/quizai")
+    with pytest.raises(jwt.InvalidIssuerError):
+        verifier.verify(internal_iss_token)
